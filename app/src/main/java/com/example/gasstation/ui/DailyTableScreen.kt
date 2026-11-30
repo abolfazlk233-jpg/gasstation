@@ -16,16 +16,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.gasstation.data.AppDatabase
-import com.example.gasstation.data.DailyRecord
 import com.example.gasstation.util.Jalali
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DailyTableScreen(year: Int, month: Int, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val dao = remember { AppDatabase.get(ctx).dao() }
+    val scope = rememberCoroutineScope() // این خط اضافه شد تا ذخیره سازی درست انجام بشه
     
     // ساخت پیش‌وند ماه برای جستجو در دیتابیس (مثلاً "1403/05/")
     val monthPrefix = "%04d/%02d".format(year, month)
@@ -39,9 +39,7 @@ fun DailyTableScreen(year: Int, month: Int, onBack: () -> Unit) {
     )
     val monthName = monthNames.getOrNull(month - 1) ?: ""
 
-    // تعداد روزهای ماه رو از تقویم جادویی می‌گیریم (حل مشکل 30 و 31 روزه)
     val daysInMonth = Jalali.daysInMonth(year, month)
-
     var selectedDate by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
@@ -79,7 +77,6 @@ fun DailyTableScreen(year: Int, month: Int, onBack: () -> Unit) {
                     val dayString = day.toString().padStart(2, '0')
                     val dateString = "$monthPrefix/$dayString"
                     
-                    // چک می‌کنیم ببینیم برای این روز اطلاعاتی ثبت شده یا نه
                     val hasData = records.any { it.dateJalali == dateString }
 
                     Row(
@@ -119,14 +116,13 @@ fun DailyTableScreen(year: Int, month: Int, onBack: () -> Unit) {
         }
     }
 
-    // اگر کاربر روی یه روز کلیک کرد، فرم ثبت باز میشه
     if (selectedDate != null) {
         DailyEntryDialog(
             dateJalali = selectedDate!!,
             onDismiss = { selectedDate = null },
             onSave = { record ->
-                // ثبت در دیتابیس
-                kotlinx.coroutines.GlobalScope.launch {
+                // ذخیره استاندارد با استفاده از scope
+                scope.launch {
                     dao.insertOrUpdate(record)
                 }
                 selectedDate = null
