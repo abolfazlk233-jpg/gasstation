@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.hesabdar"
+    namespace = "com.example.gasstation"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.hesabdar"
+        applicationId = "com.example.gasstation"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
